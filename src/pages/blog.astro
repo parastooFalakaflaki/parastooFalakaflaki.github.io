@@ -1,0 +1,77 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const posts = (await getCollection('blog')).sort(
+  (a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime(),
+);
+
+type Group = { label: string; posts: typeof posts };
+const groups: Group[] = [];
+for (const post of posts) {
+  const label = post.data.pubDate
+    .toLocaleString('en-GB', { month: 'long', year: 'numeric' })
+    .toUpperCase();
+  let g = groups.find((x) => x.label === label);
+  if (!g) {
+    g = { label, posts: [] };
+    groups.push(g);
+  }
+  g.posts.push(post);
+}
+
+const fmtDay = (d: Date) =>
+  d.toLocaleString('en-GB', { day: 'numeric', month: 'short' });
+---
+
+<BaseLayout title="Blog — Parastoo Falakaflaki" current="blog">
+  <header class="page-header">
+    <h1>Blog</h1>
+    <p class="page-sub">
+      Posts live on
+      <a
+        href="https://parastoofalakaflaki.substack.com"
+        target="_blank"
+        rel="noopener"
+      >Substack</a>
+      — a mix of essays around an idea and informal notes where I
+      consolidate my learning on a subject. Each opens there.
+    </p>
+  </header>
+
+  {
+    posts.length === 0 && (
+      <p class="dim" style="margin-top: 2rem;">
+        No posts loaded — the Substack feed didn't respond at build time.
+      </p>
+    )
+  }
+
+  {
+    groups.map((g) => (
+      <section>
+        <h2 class="blog-month">{g.label}</h2>
+        <div class="blog-list">
+          {g.posts.map((p) => (
+            <article class="blog-row">
+              <h3 class="blog-title">
+                <a
+                  href={p.data.link}
+                  target="_blank"
+                  rel="noopener"
+                  class="ext"
+                >
+                  {p.data.title}
+                </a>
+              </h3>
+              <p class="blog-meta">{fmtDay(p.data.pubDate)} · Substack</p>
+              {p.data.description && (
+                <p class="blog-excerpt">{p.data.description}</p>
+              )}
+            </article>
+          ))}
+        </div>
+      </section>
+    ))
+  }
+</BaseLayout>

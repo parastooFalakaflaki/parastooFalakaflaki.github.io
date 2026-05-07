@@ -1,0 +1,94 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const entries = (await getCollection('notes')).sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime(),
+);
+
+const rendered = await Promise.all(
+  entries.map(async (entry) => {
+    const { Content } = await render(entry);
+    const hasBody = (entry.body ?? '').trim().length > 0;
+    return { entry, Content, hasBody };
+  }),
+);
+
+const fmtDate = (d: Date) => d.toISOString().slice(0, 10);
+const stars = (n: number) => {
+  const half = n - Math.floor(n) >= 0.25 && n - Math.floor(n) < 0.75 ? 1 : 0;
+  const full = Math.floor(n) + (n - Math.floor(n) >= 0.75 ? 1 : 0);
+  const empty = Math.max(0, 5 - full - half);
+  return '★'.repeat(full) + (half ? '½' : '') + '☆'.repeat(empty);
+};
+---
+
+<BaseLayout title="Notes — Parastoo Falakaflaki" current="notes">
+  <header class="page-header">
+    <h1>Notes</h1>
+    <p class="page-sub">
+      Random short things — books, observations, fragments. Not essays.
+    </p>
+  </header>
+
+  {
+    entries.length === 0 && (
+      <p class="dim" style="margin-top: 2rem;">No notes yet.</p>
+    )
+  }
+
+  <div class="notes-list">
+    {
+      rendered.map(({ entry, Content, hasBody }) => (
+        <article class="note">
+          <p class="note-meta">
+            <time datetime={entry.data.date.toISOString()}>
+              {fmtDate(entry.data.date)}
+            </time>
+            <span class="dim"> · </span>
+            <span>{entry.data.kind}</span>
+            {entry.data.confidence && (
+              <>
+                <span class="dim"> · </span>
+                <em class="dim">{entry.data.confidence}</em>
+              </>
+            )}
+          </p>
+
+          {entry.data.kind === 'book' && entry.data.title && (
+            <p class="note-headline">
+              <em>{entry.data.title}</em>
+              {entry.data.author && (
+                <>
+                  <span class="dim"> · </span>
+                  <span>{entry.data.author}</span>
+                </>
+              )}
+              {entry.data.rating !== undefined && (
+                <>
+                  <span class="dim"> · </span>
+                  <span
+                    class="note-rating"
+                    aria-label={`${entry.data.rating} out of 5`}
+                  >
+                    {stars(entry.data.rating)}
+                  </span>
+                </>
+              )}
+            </p>
+          )}
+
+          {entry.data.kind !== 'book' && entry.data.title && (
+            <h3 class="note-title">{entry.data.title}</h3>
+          )}
+
+          {hasBody && (
+            <div class="note-body">
+              <Content />
+            </div>
+          )}
+        </article>
+      ))
+    }
+  </div>
+</BaseLayout>

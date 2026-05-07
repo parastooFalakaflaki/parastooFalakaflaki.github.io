@@ -1,0 +1,72 @@
+---
+import { getEntry, render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const home = await getEntry('home', 'index');
+if (!home) {
+  throw new Error('Missing src/content/home/index.md');
+}
+
+const { Content } = await render(home);
+const { tagline, affiliations, email, linkedin, github, talks } = home.data;
+const githubUrl = github ? `https://github.com/${github}` : null;
+const hasContact = !!(email || linkedin || githubUrl);
+---
+
+<BaseLayout title="Parastoo Falakaflaki" showNav={false}>
+  <header class="home-header">
+    <h1>Parastoo Falakaflaki</h1>
+    <p class="tagline">{tagline}</p>
+    <div class="meta-block">
+      <p class="affiliations">{affiliations}</p>
+      {
+        hasContact && (
+          <p class="contact">
+            {email && <a href={`mailto:${email}`}>{email}</a>}
+            {email && (linkedin || githubUrl) && <span class="dim"> · </span>}
+            {linkedin && (
+              <a href={linkedin} target="_blank" rel="noopener">linkedin</a>
+            )}
+            {linkedin && githubUrl && <span class="dim"> · </span>}
+            {githubUrl && (
+              <a href={githubUrl} target="_blank" rel="noopener">github</a>
+            )}
+          </p>
+        )
+      }
+    </div>
+  </header>
+
+  <section class="home-prose">
+    <Content />
+  </section>
+
+  {
+    talks && talks.length > 0 && (
+      <section>
+        <h2>talks</h2>
+        <ul class="talks">
+          {talks.map((t) => (
+            <li>
+              {t.url ? <a href={t.url}>{t.title}</a> : t.title}
+              {(t.venue || t.date) && (
+                <span class="dim">
+                  {' · '}
+                  {[t.venue, t.date].filter(Boolean).join(' · ')}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  <hr />
+
+  <nav class="bottom-nav" aria-label="Site">
+    <a href="/research">research</a> ·
+    <a href="/blog">blog</a> ·
+    <a href="/notes">notes</a>
+  </nav>
+</BaseLayout>

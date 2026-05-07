@@ -1,0 +1,82 @@
+---
+import { getCollection, render } from 'astro:content';
+import { Fragment } from 'astro/jsx-runtime';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const ME = 'Parastoo Falakaflaki';
+
+const entries = (await getCollection('research')).sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime(),
+);
+
+const rendered = await Promise.all(
+  entries.map(async (entry) => ({
+    entry,
+    Content: (await render(entry)).Content,
+  })),
+);
+
+type LinkSpec = { label: string; href: string };
+function buildLinks(d: (typeof entries)[number]['data']): LinkSpec[] {
+  const out: LinkSpec[] = [];
+  if (d.arxiv) out.push({ label: 'arxiv', href: d.arxiv });
+  if (d.doi) out.push({ label: 'doi', href: d.doi });
+  if (d.pdf) out.push({ label: 'pdf', href: d.pdf });
+  if (d.code) out.push({ label: 'code', href: d.code });
+  if (d.project) out.push({ label: 'project', href: d.project });
+  return out;
+}
+---
+
+<BaseLayout title="Research — Parastoo Falakaflaki" current="research">
+  <header class="page-header">
+    <h1>Research</h1>
+  </header>
+
+  {
+    entries.length === 0 && (
+      <p class="dim" style="margin-top: 2rem;">No papers yet.</p>
+    )
+  }
+
+  <div class="papers">
+    {
+      rendered.map(({ entry, Content }) => {
+        const { title, authors, venue, date } = entry.data;
+        const year = date.getFullYear();
+        const links = buildLinks(entry.data);
+        return (
+          <article class="paper">
+            <h2 class="paper-title">{title}</h2>
+            <p class="paper-meta">
+              {venue} · {year}
+            </p>
+            <p class="paper-authors">
+              {authors.map((a, i) => (
+                <Fragment>
+                  {i > 0 ? ', ' : ''}
+                  {a === ME ? <strong>{a}</strong> : <span>{a}</span>}
+                </Fragment>
+              ))}
+            </p>
+            <div class="paper-abstract">
+              <Content />
+            </div>
+            {links.length > 0 && (
+              <p class="paper-links">
+                {links.map((l, i) => (
+                  <Fragment>
+                    {i > 0 ? <span class="dim"> · </span> : ''}
+                    <a href={l.href} target="_blank" rel="noopener">
+                      {l.label}
+                    </a>
+                  </Fragment>
+                ))}
+              </p>
+            )}
+          </article>
+        );
+      })
+    }
+  </div>
+</BaseLayout>
