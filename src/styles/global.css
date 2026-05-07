@@ -192,8 +192,9 @@ li {
 }
 
 .tagline {
-  font-style: italic;
+  font-style: normal;
   color: var(--fg);
+  font-size: 1.2rem;
   line-height: 1.45;
   margin: 0.6rem 0 0.6rem;
 }

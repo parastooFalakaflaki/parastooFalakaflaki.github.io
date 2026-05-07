@@ -4,14 +4,14 @@ import '../styles/global.css';
 interface Props {
   title: string;
   description?: string;
-  showNav?: boolean;
+  isHome?: boolean;
   current?: 'research' | 'blog' | 'notes' | null;
 }
 
 const {
   title,
   description = 'Personal site of Parastoo Falakaflaki — AI engineer and 3D reconstruction researcher.',
-  showNav = true,
+  isHome = false,
   current = null,
 } = Astro.props;
 
@@ -47,27 +47,19 @@ const navItems: { href: string; label: string; key: NonNullable<Props['current']
   <body>
     <div class="topbar">
       <div class="topbar-left">
-        {
-          showNav && (
-            <a href="/" class="topbar-home">home</a>
-          )
-        }
+        {!isHome && <a href="/" class="topbar-home">home</a>}
       </div>
       <div class="topbar-right">
-        {
-          showNav && (
-            <nav aria-label="Site">
-              {navItems.map((item) => (
-                <a
-                  href={item.href}
-                  aria-current={current === item.key ? 'page' : undefined}
-                >
-                  {item.label}
-                </a>
-              ))}
-            </nav>
-          )
-        }
+        <nav aria-label="Site">
+          {navItems.map((item) => (
+            <a
+              href={item.href}
+              aria-current={current === item.key ? 'page' : undefined}
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
         <button id="theme-toggle" type="button" aria-label="Toggle colour theme">
           light
         </button>

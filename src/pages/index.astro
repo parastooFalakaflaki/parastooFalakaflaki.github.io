@@ -13,7 +13,7 @@ const githubUrl = github ? `https://github.com/${github}` : null;
 const hasContact = !!(email || linkedin || githubUrl);
 ---
 
-<BaseLayout title="Parastoo Falakaflaki" showNav={false}>
+<BaseLayout title="Parastoo Falakaflaki" isHome={true}>
   <header class="home-header">
     <h1>Parastoo Falakaflaki</h1>
     <p class="tagline">{tagline}</p>
@@ -62,11 +62,4 @@ const hasContact = !!(email || linkedin || githubUrl);
     )
   }
 
-  <hr />
-
-  <nav class="bottom-nav" aria-label="Site">
-    <a href="/research">research</a> ·
-    <a href="/blog">blog</a> ·
-    <a href="/notes">notes</a>
-  </nav>
 </BaseLayout>
