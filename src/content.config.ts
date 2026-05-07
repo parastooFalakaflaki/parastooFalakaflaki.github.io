@@ -55,54 +55,58 @@ const cdata = (v: unknown): string => {
 
 const blog = defineCollection({
   loader: async () => {
-    const res = await fetch(SUBSTACK_FEED, {
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; personal-site)' },
-    });
-    if (!res.ok) {
-      throw new Error(`Substack feed HTTP ${res.status}`);
-    }
-    const xml = await res.text();
-    const parser = new XMLParser({
-      ignoreAttributes: false,
-      attributeNamePrefix: '',
-      cdataPropName: '__cdata',
-    });
-    const data = parser.parse(xml);
-    const channel = data?.rss?.channel;
-    if (!channel) return [];
-
-    const channelImage: string = cdata(channel.image?.url);
-    const itemsRaw = channel.item ?? [];
-    const items: unknown[] = Array.isArray(itemsRaw) ? itemsRaw : [itemsRaw];
-
-    return items
-      .map((raw) => raw as Record<string, any>)
-      .filter((item) => {
-        const link = cdata(item.link).trim();
-        const title = cdata(item.title).trim().toLowerCase();
-        // Drop Substack's onboarding placeholder.
-        return !link.endsWith('/p/coming-soon') && title !== 'coming soon';
-      })
-      .map((item, idx) => {
-        const link = cdata(item.link).trim();
-        const enclosureUrl = item.enclosure?.url ? String(item.enclosure.url) : '';
-        // Substack falls back to the channel avatar when a post has no cover.
-        const isFallbackCover =
-          !enclosureUrl ||
-          enclosureUrl === channelImage ||
-          /_144x144\.(png|jpe?g|webp)(\?|$)/i.test(enclosureUrl);
-        const slug =
-          link.split('/p/')[1]?.replace(/\/$/, '') || `post-${idx}`;
-
-        return {
-          id: slug,
-          title: cdata(item.title).trim(),
-          link,
-          pubDate: cdata(item.pubDate),
-          description: cdata(item.description).trim(),
-          cover: isFallbackCover ? null : enclosureUrl,
-        };
+    try {
+      const res = await fetch(SUBSTACK_FEED, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; personal-site)' },
       });
+      if (!res.ok) {
+        console.warn(`[blog] Substack feed HTTP ${res.status}; rendering empty list`);
+        return [];
+      }
+      const xml = await res.text();
+      const parser = new XMLParser({
+        ignoreAttributes: false,
+        attributeNamePrefix: '',
+        cdataPropName: '__cdata',
+      });
+      const data = parser.parse(xml);
+      const channel = data?.rss?.channel;
+      if (!channel) return [];
+
+      const channelImage: string = cdata(channel.image?.url);
+      const itemsRaw = channel.item ?? [];
+      const items: unknown[] = Array.isArray(itemsRaw) ? itemsRaw : [itemsRaw];
+
+      return items
+        .map((raw) => raw as Record<string, any>)
+        .filter((item) => {
+          const link = cdata(item.link).trim();
+          const title = cdata(item.title).trim().toLowerCase();
+          return !link.endsWith('/p/coming-soon') && title !== 'coming soon';
+        })
+        .map((item, idx) => {
+          const link = cdata(item.link).trim();
+          const enclosureUrl = item.enclosure?.url ? String(item.enclosure.url) : '';
+          const isFallbackCover =
+            !enclosureUrl ||
+            enclosureUrl === channelImage ||
+            /_144x144\.(png|jpe?g|webp)(\?|$)/i.test(enclosureUrl);
+          const slug =
+            link.split('/p/')[1]?.replace(/\/$/, '') || `post-${idx}`;
+
+          return {
+            id: slug,
+            title: cdata(item.title).trim(),
+            link,
+            pubDate: cdata(item.pubDate),
+            description: cdata(item.description).trim(),
+            cover: isFallbackCover ? null : enclosureUrl,
+          };
+        });
+    } catch (err) {
+      console.warn(`[blog] Substack feed fetch failed: ${err}; rendering empty list`);
+      return [];
+    }
   },
   schema: z.object({
     title: z.string(),
